@@ -42,6 +42,11 @@ export interface ScalpParams {
   vetoSell: number;
   /** Latest price must be at least this share of the lookback high. */
   nearHigh: number;
+  /** Trend alignment: the price must also be up at least minTrendUp over the last
+   *  trendSlots slots — a breakout riding an existing uptrend, not a one-candle spike
+   *  out of a flat or falling tape. */
+  trendSlots: number;
+  minTrendUp: number;
   /** Price must be up at least this much, and at most this much, over the lookback. */
   minRunUp: number;
   maxRunUp: number;
@@ -100,18 +105,20 @@ export interface ScalpParams {
 
 export const PARAMS: ScalpParams = {
   lookback: 90,
-  burst: 14,
+  burst: 25,
   minAge: 90,
-  minReserves: 5,
+  minReserves: 8,
   maxReserves: 75,
-  minBurstNet: 1.6,
+  minBurstNet: 3,
   minBuyShare: 0.7,
-  minBurstBuys: 4,
-  minBurstBuyers: 5,
+  minBurstBuys: 6,
+  minBurstBuyers: 6,
   vetoSell: 1.2,
   nearHigh: 0.99,
   minRunUp: 0.04,
   maxRunUp: 1.8,
+  trendSlots: 30,
+  minTrendUp: 0.08,
   stake: 0.2,
   maxPositions: 4,
   cashReserve: 0.5,
@@ -128,7 +135,7 @@ export const PARAMS: ScalpParams = {
   flowWindow: 20,
   flowExitNet: 0.5,
   flowExitMaxGain: 0.1,
-  failSlots: 75,
+  failSlots: 45,
   failLoss: 0.05,
   minReservesExit: 1.5,
   maxHold: 450,
@@ -252,6 +259,13 @@ export function createStrategy(p: ScalpParams = PARAMS): Bot {
     if (lastPrice < high * p.nearHigh) return false;
     const runUp = lastPrice / firstPrice - 1;
     if (runUp < p.minRunUp || runUp > p.maxRunUp) return false;
+    // Trend alignment: find the last trade at or before now - trendSlots and compare.
+    let trendBase = -1;
+    for (const tr of c.tape) {
+      if (tr.slot > now - p.trendSlots) break;
+      trendBase = tr.price;
+    }
+    if (trendBase <= 0 || lastPrice / trendBase - 1 < p.minTrendUp) return false;
     return true;
   };
 

@@ -12,13 +12,14 @@ data, starting from 10 SOL, and is ranked by net PnL.
 
 The bot waits for the two things that, together, precede most pump.fun runs:
 
-1. **A burst of buy pressure** — over the last 14 slots: at least 1.6 SOL of net inflow, buys
-   making up at least 70% of flow, at least 4 buy trades from at least 5 distinct wallets, and
+1. **A burst of buy pressure** — over the last 25 slots: at least 3 SOL of net inflow, buys
+   making up at least 70% of flow, at least 6 buy trades from at least 6 distinct wallets, and
    no single large sell (≥ 1.2 SOL) spoiling the tape.
-2. **A breakout** — the latest price sits at (within 1% of) the highest price of the last 90
-   slots, up between +4% and +180% over that lookback: breaking out, not already parabolic.
+2. **A breakout in an uptrend** — the latest price sits at (within 1% of) the highest price of
+   the last 90 slots, up between +4% and +180% over that lookback, and up at least 8% over the
+   last 30 slots alone: breaking out with the trend, not spiking out of a flat tape.
 
-Curves younger than 90 slots or outside a 5–75 SOL real-reserve band are skipped. Each signal
+Curves younger than 90 slots or outside an 8–75 SOL real-reserve band are skipped. Each signal
 buys one fixed 0.20 SOL stake (capped by the house's 1%-of-reserve order cap), at most 4
 momentum positions at a time, with one of the house's 5 position slots always kept free.
 
@@ -28,7 +29,7 @@ Positions are managed with a ladder, not a single exit:
 - **Trailing stop:** once the peak value reached +15% over cost, sell everything on an 18%
   fall from that peak.
 - **Hard stop:** sell everything at −10% of cost.
-- **Fast fail:** a breakout that is down at least 5% with no positive flow after its first 75
+- **Fast fail:** a breakout that is down at least 5% with no positive flow after its first 45
   slots is dead — out, without waiting for the hard stop.
 - **Flow reversal:** net outflow over 20 slots beyond 0.5 SOL while up less than 10% — out.
 - **Liquidity floor and time stop:** out if real reserves fall under 1.5 SOL, or after 450
