@@ -12,25 +12,27 @@ data, starting from 10 SOL, and is ranked by net PnL.
 
 The bot waits for the two things that, together, precede most pump.fun runs:
 
-1. **A burst of buy pressure** — over the last 14 slots: at least 0.9 SOL of net inflow, buys
-   making up at least 66% of flow, at least 4 buy trades from at least 4 distinct wallets, and
+1. **A burst of buy pressure** — over the last 14 slots: at least 1.6 SOL of net inflow, buys
+   making up at least 70% of flow, at least 4 buy trades from at least 5 distinct wallets, and
    no single large sell (≥ 1.2 SOL) spoiling the tape.
 2. **A breakout** — the latest price sits at (within 1% of) the highest price of the last 90
-   slots, up between +4% and +240% over that lookback: breaking out, not already parabolic.
+   slots, up between +4% and +180% over that lookback: breaking out, not already parabolic.
 
-Curves younger than 90 slots or outside a 4–75 SOL real-reserve band are skipped. Each signal
-buys one fixed 0.35 SOL stake (capped by the house's 1%-of-reserve order cap), at most 4
+Curves younger than 90 slots or outside a 5–75 SOL real-reserve band are skipped. Each signal
+buys one fixed 0.20 SOL stake (capped by the house's 1%-of-reserve order cap), at most 4
 momentum positions at a time, with one of the house's 5 position slots always kept free.
 
 Positions are managed with a ladder, not a single exit:
 
-- **Take profit:** sell half at +45%, half of the remainder at +110%.
-- **Trailing stop:** once the peak value reached +20% over cost, sell everything on a 22% fall
-  from that peak.
-- **Hard stop:** sell everything at −15% of cost.
-- **Flow reversal:** net outflow over 20 slots beyond 0.8 SOL while barely in profit — out.
-- **Liquidity floor and time stop:** out if real reserves fall under 1.5 SOL, or after 900
-  slots unless the position is up at least 30%.
+- **Take profit:** sell half at +35%, half of the remainder at +90%.
+- **Trailing stop:** once the peak value reached +15% over cost, sell everything on an 18%
+  fall from that peak.
+- **Hard stop:** sell everything at −10% of cost.
+- **Fast fail:** a breakout that is down at least 5% with no positive flow after its first 75
+  slots is dead — out, without waiting for the hard stop.
+- **Flow reversal:** net outflow over 20 slots beyond 0.5 SOL while up less than 10% — out.
+- **Liquidity floor and time stop:** out if real reserves fall under 1.5 SOL, or after 450
+  slots unless the position is up at least 15%.
 
 A drawdown governor watches the account's equity against its peak and stops opening new
 positions at a 35% drawdown (resuming inside 25%), and a pacing module keeps the run inside

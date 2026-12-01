@@ -6,9 +6,12 @@
 // slots the curve must show strong net inflow dominated by buys from several distinct wallets,
 // and the latest price must be at (or within a hair of) the highest price of the last `lookback`
 // slots, without the move already being parabolic. Then it takes one fixed-size position — no
-// pyramiding — and manages it with a ladder: half off at +45%, half of the rest at +110%, and
-// whatever is left rides a trailing stop. A hard stop, a flow-reversal exit and a liquidity
-// floor keep the losers small, which is what protects the 50% drawdown guardrail.
+// pyramiding — and manages it with a ladder: half off at +35%, half of the rest at +90%, and
+// whatever is left rides a trailing stop. A hard stop, a fast-fail exit for breakouts that do
+// not work within their first slots, a flow-reversal exit and a liquidity floor keep the losers
+// small, which is what protects the 50% drawdown guardrail. (The first local grade of this bot
+// churned hundreds of loose entries into a deep fee drag; the shipped settings are choosier,
+// cut faster and bank gains earlier.)
 //
 // The house guardrails also demand breadth (round trips of at least 0.01 SOL on at least 20
 // coins) and activity, so a pacing module watches the bot's own fills and coins against the
@@ -70,6 +73,11 @@ export interface ScalpParams {
   flowWindow: number;
   flowExitNet: number;
   flowExitMaxGain: number;
+  /** Fast fail: a breakout that has not worked within failSlots slots — down at least
+   *  failLoss with no positive flow over flowWindow — is dead; sell everything instead of
+   *  waiting for the hard stop. Most failed breakouts show themselves this early. */
+  failSlots: number;
+  failLoss: number;
   /** Sell everything once the curve's real SOL reserve falls under this (liquidity death). */
   minReservesExit: number;
   /** Time stop: after maxHold slots, sell everything unless the gain is at least holdIfGain. */
@@ -94,35 +102,37 @@ export const PARAMS: ScalpParams = {
   lookback: 90,
   burst: 14,
   minAge: 90,
-  minReserves: 4,
+  minReserves: 5,
   maxReserves: 75,
-  minBurstNet: 0.9,
-  minBuyShare: 0.66,
+  minBurstNet: 1.6,
+  minBuyShare: 0.7,
   minBurstBuys: 4,
-  minBurstBuyers: 4,
+  minBurstBuyers: 5,
   vetoSell: 1.2,
   nearHigh: 0.99,
   minRunUp: 0.04,
-  maxRunUp: 2.4,
-  stake: 0.35,
+  maxRunUp: 1.8,
+  stake: 0.2,
   maxPositions: 4,
   cashReserve: 0.5,
-  maxEntries: 3,
-  cooldown: 200,
+  maxEntries: 2,
+  cooldown: 300,
   buySlipBps: 1200,
-  stopLoss: 0.15,
-  trailArm: 0.2,
-  trailDrop: 0.22,
-  tp1Gain: 0.45,
+  stopLoss: 0.1,
+  trailArm: 0.15,
+  trailDrop: 0.18,
+  tp1Gain: 0.35,
   tp1Share: 0.5,
-  tp2Gain: 1.1,
+  tp2Gain: 0.9,
   tp2Share: 0.5,
   flowWindow: 20,
-  flowExitNet: 0.8,
-  flowExitMaxGain: 0.05,
+  flowExitNet: 0.5,
+  flowExitMaxGain: 0.1,
+  failSlots: 75,
+  failLoss: 0.05,
   minReservesExit: 1.5,
-  maxHold: 900,
-  holdIfGain: 0.3,
+  maxHold: 450,
+  holdIfGain: 0.15,
   ddHalt: 0.35,
   ddResume: 0.25,
   targetCoins: 26,
@@ -341,6 +351,7 @@ export function createStrategy(p: ScalpParams = PARAMS): Bot {
         if (value <= cost * (1 - p.stopLoss)) sellAll = true;
         if (!sellAll && pos.peak >= cost * (1 + p.trailArm) && value <= pos.peak * (1 - p.trailDrop)) sellAll = true;
         if (!sellAll && netFlow(coinOf(mint), now, p.flowWindow) < -p.flowExitNet && gain < p.flowExitMaxGain) sellAll = true;
+        if (!sellAll && now - pos.opened >= p.failSlots && gain <= -p.failLoss && netFlow(coinOf(mint), now, p.flowWindow) <= 0) sellAll = true;
         if (!sellAll && rqSol < p.minReservesExit) sellAll = true;
         if (!sellAll && now - pos.opened > p.maxHold && gain < p.holdIfGain) sellAll = true;
 
